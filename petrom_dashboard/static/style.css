@@ -1,29 +1,37 @@
 /* Design tokens: every colour, size and space on the page comes from here. */
+/* Colours: Adrian's default look (shades of black, white accent, colour for status only).
+   Dark only, on purpose. Font stays the system one so the app needs no internet. */
 :root {
-  --bg: #F7F7F5;
-  --surface: #FFFFFF;
-  --text: #1C1C1A;
-  --text-muted: #5F5E5A;
-  --border: #DEDDD8;
-  --border-control: #8A8984;  /* edges of inputs and buttons: 3:1 against the page */
-  --accent: #0B5CAD;
-  --on-accent: #FFFFFF;
-  --focus: #0B5CAD;
+  color-scheme: dark;  /* dark scrollbars, date pickers and dropdowns too */
 
-  /* Row status colours, used from M4 on (always paired with a text label) */
-  --status-ok: #FFFFFF;
-  --status-warning: #FCE8D2;
-  --status-critical: #F9D6D4;
-  --status-unset: #ECEBE8;
-  --status-success: #DCF0DD;  /* result box after something worked */
-  --text-success: #1E6B2E;  /* ✓ lines in Setări: 6.5:1 on the cards */
-  --text-critical: #B42318;  /* ✗ lines in Setări: 6.5:1 on the cards */
+  --bg: #0A0A0A;
+  --surface: #131313;
+  --text: #F2F2F2;
+  --text-muted: #A3A3A3;
+  --border: #2C2C2C;
+  --border-control: #6B6B6B;  /* edges of inputs and buttons: 3:1 against the page */
+  --accent: #F2F2F2;
+  --on-accent: #0A0A0A;
+  --focus: #F2F2F2;
 
-  --backdrop: #1C1C1A73;  /* behind an open window: dims the page */
+  /* Row status colours (always paired with a text label), written solid so contrast can be
+     checked. Warning is amber (#FBB315 at 35% over --surface) and critical a clear red
+     (#F03E3E at 35%), so the two are never mixed up. Text 7.3:1 and 10.7:1; the Editează
+     button's grey edge 3.3:1 and 4.8:1. */
+  --status-ok: #131313;
+  --status-warning: #644B14;
+  --status-critical: #602222;
+  --status-unset: #242424;
+  --status-success: #113917;  /* result box after something worked */
+  --text-success: #0AAC23;  /* ✓ lines in Setări: 6.1:1 on the cards */
+  --text-critical: #E85C5C;  /* ✗ lines in Setări: 5.4:1; the default #DC3C3D is only 4.2:1 */
+
+  --backdrop: #000000A6;  /* behind an open window: dims the page */
 
   --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --size-body: clamp(0.875rem, 0.8rem + 0.3vw, 1rem);
   --size-title: clamp(1.125rem, 1rem + 0.6vw, 1.5rem);
+  --size-page-title: clamp(1.5rem, 1.3rem + 0.8vw, 2rem);  /* the h1 at the top of each page */
 
   --space-1: 4px;
   --space-2: 8px;
@@ -35,30 +43,6 @@
 
   --radius: 6px;
   --duration-press: 150ms;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #161615;
-    --surface: #20201E;
-    --text: #EDEDEA;
-    --text-muted: #A3A29C;
-    --border: #3A3936;
-    --border-control: #75746E;
-    --accent: #6CA8E8;
-    --on-accent: #0B1A2B;
-    --focus: #6CA8E8;
-
-    --status-ok: #20201E;
-    --status-warning: #4A3218;
-    --status-critical: #4F2220;
-    --status-unset: #2C2C2A;
-    --status-success: #1F3D26;
-    --text-success: #7FD08F;
-    --text-critical: #F28B82;
-
-    --backdrop: #000000A6;
-  }
 }
 
 /* The page fills the window exactly and never scrolls. */
@@ -89,7 +73,7 @@ body {
 
 .topbar h1 {
   margin: 0;
-  font-size: var(--size-title);
+  font-size: var(--size-page-title);
   text-wrap: balance;
 }
 

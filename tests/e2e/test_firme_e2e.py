@@ -41,7 +41,7 @@ def test_add_a_company_and_see_it_in_the_table(page, live_url):
 
     expect(dialog).to_be_hidden()
     expect(page.locator("#rezultat")).to_contain_text("Firma ALFA SRL a fost adăugată.")
-    expect(page.locator("#rezultat")).to_have_css("background-color", "rgb(220, 240, 221)")  # green
+    expect(page.locator("#rezultat")).to_have_css("background-color", "rgb(17, 57, 23)")  # green
     alfa = row(page, "ALFA SRL")
     expect(alfa).to_contain_text("46133455")
     expect(alfa).to_contain_text("5.000,00 lei")
