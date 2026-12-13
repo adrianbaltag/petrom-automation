@@ -23,3 +23,8 @@ dist/
 
 # Mac development data folder
 data/
+
+# Meeting notes, drafts for people, exports: kept on this laptop only
+meetings/
+drafts/
+old/
