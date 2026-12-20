@@ -4,7 +4,6 @@ Local Flask dashboard tracking each company's monthly invoice total against its 
 fed by a button that reads Petrom PDF invoices. Built on Mac, run by a non-coder on Windows.
 
 - Plan (all decisions, milestones): https://claude.ai/artifact/FBbmRUgMgKe7DNP6dzAwzy
-- Milestones: `requirements.md` · progress: `tracking_log.md`
 
 ## Commands
 - Tests: `.venv/bin/python -m pytest -q`
