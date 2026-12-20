@@ -23,3 +23,5 @@ fed by a button that reads Petrom PDF invoices. Built on Mac, run by a non-coder
   Tests must set `PETROM_DATA_DIR` or use the `app` fixture, never the real folder.
 - Invoices carry two CUIs: always take the one in the Cumparator block, never Furnizor.
 - Must work on Windows: test path handling and anything OS-specific with Windows in mind.
+
+Notes for this project (requirements, plan, handoff): second brain, projects/petrom-automation/.
