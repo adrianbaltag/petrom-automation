@@ -1,11 +1,11 @@
-"""Company and invoice changes by hand (M5): add, edit, archive, restore, delete invoice."""
+"""Company and invoice changes by hand (M5): add, edit, archive, restore, invoice list."""
 
 import sqlite3
 
 import pytest
 from db_helpers import open_db
 
-from petrom_dashboard import firme
+from petrom_dashboard import dashboard, firme
 from petrom_dashboard.db import init_db
 
 MONTH = "2026-11"
@@ -286,10 +286,65 @@ def test_archive_and_restore(db_file):
         assert [dict(r) for r in firme.archived_companies(conn)] == [
             {"id": firma_id, "cui": "46133455", "nume": "ALFA SRL"}
         ]
-        firme.restore_company(conn, firma_id)
+        firme.restore_company(conn, firma_id, "", MONTH)
 
     assert company(db_file, firma_id)["arhivat"] == 0
-    assert maxes(db_file, firma_id) == [(MONTH, 5000_00)]  # history kept
+
+
+def archived_with_max(db_file, max_text="5.000", luna="2026-11"):
+    """An archived company whose max was set in `luna`."""
+    firma_id = add(db_file, max_text=max_text, luna=luna)
+    with open_db(db_file) as conn:
+        firme.archive_company(conn, firma_id)
+    return firma_id
+
+
+def restore(db_file, firma_id, max_text="", luna="2026-12"):
+    with open_db(db_file) as conn:
+        return firme.restore_company(conn, firma_id, max_text, luna)
+
+
+def shown_max(db_file, luna):
+    """The max the dashboard shows for the only company in `luna`."""
+    with open_db(db_file) as conn:
+        [row] = dashboard.month_rows(conn, luna)
+    return row["max_text"]
+
+
+def test_restore_clears_max_from_this_month(db_file):
+    firma_id = archived_with_max(db_file)
+
+    restore(db_file, firma_id)
+
+    assert shown_max(db_file, "2026-12") == "Max nesetat"
+    assert shown_max(db_file, "2027-01") == "Max nesetat"
+
+
+def test_restore_keeps_past_months_max(db_file):
+    firma_id = archived_with_max(db_file)
+
+    restore(db_file, firma_id)
+
+    assert shown_max(db_file, "2026-11") == "5.000,00 lei"
+
+
+def test_restore_with_typed_max_uses_it(db_file):
+    firma_id = archived_with_max(db_file)
+
+    assert restore(db_file, firma_id, "6.000") == 6000_00
+
+    assert shown_max(db_file, "2026-12") == "6.000,00 lei"
+    assert shown_max(db_file, "2026-11") == "5.000,00 lei"
+
+
+def test_restore_active_company_keeps_max(db_file):
+    firma_id = archived_with_max(db_file)
+    restore(db_file, firma_id)
+    update(db_file, firma_id, max_text="7.000", luna="2026-12")
+
+    restore(db_file, firma_id)  # a second click, on a page that was still open
+
+    assert shown_max(db_file, "2026-12") == "7.000,00 lei"
 
 
 def test_archived_list_is_sorted_by_name(db_file):
@@ -301,10 +356,12 @@ def test_archived_list_is_sorted_by_name(db_file):
         assert [r["nume"] for r in firme.archived_companies(conn)] == ["ALFA SRL", "BETA SRL"]
 
 
-@pytest.mark.parametrize("action", ["archive_company", "restore_company"])
-def test_archive_or_restore_unknown_company_is_refused(db_file, action):
+@pytest.mark.parametrize(
+    ("action", "args"), [("archive_company", ()), ("restore_company", ("", MONTH))]
+)
+def test_archive_or_restore_unknown_company_is_refused(db_file, action, args):
     with open_db(db_file) as conn, pytest.raises(firme.CompanyNotFound):
-        getattr(firme, action)(conn, 999)
+        getattr(firme, action)(conn, 999, *args)
 
 
 # --- Invoices -------------------------------------------------------------------------
@@ -325,37 +382,13 @@ def test_month_invoices_lists_only_that_month_newest_first(db_file):
     assert rows[0]["data_text"] == "20.11.2026"
     assert rows[0]["total_text"] == "1.234,56 lei"
     assert rows[0]["fisier"] == "FP2.pdf"
+    # Only what the Editează window shows: no id, nothing acts on a single invoice (M10).
+    assert set(rows[0]) == {"numar", "fisier", "total_bani", "total_text", "data_text"}
 
 
 def test_month_invoices_of_unknown_company_is_refused(db_file):
     with open_db(db_file) as conn, pytest.raises(firme.CompanyNotFound):
         firme.month_invoices(conn, 999, MONTH)
-
-
-def test_delete_invoice_removes_it_and_returns_what_was_deleted(db_file):
-    firma_id = add(db_file)
-    factura_id = add_invoice(db_file, firma_id, "2026-11-03", 100_00, numar="FP1")
-
-    with open_db(db_file) as conn:
-        deleted = firme.delete_invoice(conn, factura_id)
-
-    assert deleted["numar"] == "FP1" and deleted["total_bani"] == 100_00
-    with open_db(db_file) as conn:
-        assert conn.execute("SELECT COUNT(*) FROM facturi").fetchone()[0] == 0
-
-
-def test_after_delete_the_same_pdf_can_be_saved_again(db_file):
-    firma_id = add(db_file)
-    factura_id = add_invoice(db_file, firma_id, "2026-11-03", 100_00, numar="FP1")
-    with open_db(db_file) as conn:
-        firme.delete_invoice(conn, factura_id)
-
-    add_invoice(db_file, firma_id, "2026-11-03", 100_00, numar="FP1")  # no UNIQUE error
-
-
-def test_delete_unknown_invoice_is_refused(db_file):
-    with open_db(db_file) as conn, pytest.raises(firme.InvoiceNotFound):
-        firme.delete_invoice(conn, 999)
 
 
 class HidesCompaniesOnce:

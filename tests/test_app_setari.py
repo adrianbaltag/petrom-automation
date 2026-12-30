@@ -54,6 +54,13 @@ def test_setari_page_shows_folders_backup_and_about(client, app, data_dir, deskt
     assert str(data_dir) in html
 
 
+def test_backup_text_does_not_mention_delete(client):
+    html = client.get("/setari").get_data(as_text=True)
+
+    assert "O copie a datelor se face singură înainte de fiecare rulare." in html
+    assert "ștergerea unei facturi" not in html
+
+
 def test_setari_page_lists_archived_companies(client, app):
     with open_db(app.config["DATABASE"]) as conn:
         conn.execute("INSERT INTO firme (cui, nume, arhivat) VALUES ('111', 'VECHE SRL', 1)")

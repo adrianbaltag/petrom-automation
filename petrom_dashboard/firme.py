@@ -1,5 +1,6 @@
 """Changes made by hand from the dashboard (M5): add, edit, archive and restore a company,
-list a company's invoices for a month, and delete a wrong invoice.
+and list a company's invoices for a month. Invoices are never deleted here: an issued
+invoice can't be undone, so the month's total always stays correct.
 
 Every function takes an open connection and leaves committing to the caller, so a refused
 change saves nothing. Errors carry a Romanian message (`mesaj`) for the page.
@@ -28,7 +29,6 @@ MAX_UNCLEAR = "Max-ul nu este o sumă clară. Exemple: 5000, 5.000 sau 5.000,00.
 MAX_NOT_POSITIVE = "Max-ul trebuie să fie mai mare decât 0."
 MAX_CANNOT_EMPTY = "Max-ul nu poate fi șters, doar schimbat."
 COMPANY_MISSING = "Firma nu mai există. Reîncarcă pagina."
-INVOICE_MISSING = "Factura nu mai există. Reîncarcă pagina."
 ADD_CLASH = "Nu am putut salva firma, încearcă din nou."
 
 
@@ -52,11 +52,6 @@ class ArchivedCompany(FirmaError):
 class CompanyNotFound(FirmaError):
     def __init__(self):
         super().__init__(COMPANY_MISSING)
-
-
-class InvoiceNotFound(FirmaError):
-    def __init__(self):
-        super().__init__(INVOICE_MISSING)
 
 
 # --- Checking what was typed ----------------------------------------------------------
@@ -197,14 +192,29 @@ def archive_company(conn, firma_id):
     logger.info("Company id %s archived by hand", firma_id)
 
 
-def restore_company(conn, firma_id, max_text="", luna=None):
-    """Bring an archived company back. A max typed in the Adaugă form is set for `luna`.
+def unarchive(conn, firma_id, luna):
+    """Bring an archived company back with no max from `luna` on; earlier months keep theirs.
+
+    A returning company is a fresh start, so its old max no longer applies. A stored 0 counts
+    as unset (dashboard.has_max). A company that is not archived is left alone, so a second
+    click can't wipe its max. Used by the Restaurează button and by the automation run.
+    """
+    changed = conn.execute(
+        "UPDATE firme SET arhivat = 0 WHERE id = ? AND arhivat = 1", (firma_id,)
+    ).rowcount
+    if changed:
+        _set_max(conn, firma_id, luna, 0)
+
+
+def restore_company(conn, firma_id, max_text, luna):
+    """The Restaurează button: bring a company back. A max typed in the Adaugă form is set
+    for `luna`; with none typed the company has no max.
 
     Returns the new max in bani, or None when no max was typed. The name is kept.
     """
     _get_company(conn, firma_id)
     max_bani = parse_max(max_text) if (max_text or "").strip() else None
-    conn.execute("UPDATE firme SET arhivat = 0 WHERE id = ?", (firma_id,))
+    unarchive(conn, firma_id, luna)
     if max_bani is not None:
         _set_max(conn, firma_id, luna, max_bani)
     logger.info("Company id %s restored by hand, new max %s", firma_id, max_bani)
@@ -224,7 +234,7 @@ def month_invoices(conn, firma_id, luna):
     """A company's invoices dated in `luna`, newest first, with display text."""
     _get_company(conn, firma_id)
     rows = conn.execute(
-        "SELECT id, data_factura, numar, total_bani, fisier FROM facturi "
+        "SELECT data_factura, numar, total_bani, fisier FROM facturi "
         "WHERE firma_id = ? AND substr(data_factura, 1, 7) = ? "
         "ORDER BY data_factura DESC, id DESC",
         (firma_id, luna),
@@ -234,7 +244,6 @@ def month_invoices(conn, firma_id, luna):
         year, month, day = row["data_factura"].split("-")
         result.append(
             {
-                "id": row["id"],
                 "numar": row["numar"],
                 "fisier": row["fisier"],
                 "total_bani": row["total_bani"],
@@ -243,19 +252,3 @@ def month_invoices(conn, firma_id, luna):
             }
         )
     return result
-
-
-def get_invoice(conn, factura_id):
-    row = conn.execute("SELECT * FROM facturi WHERE id = ?", (factura_id,)).fetchone()
-    if row is None:
-        logger.warning("Invoice id %s not found", factura_id)
-        raise InvoiceNotFound
-    return dict(row)
-
-
-def delete_invoice(conn, factura_id):
-    """Delete one invoice row (the PDF file is not touched). Returns the deleted row."""
-    invoice = get_invoice(conn, factura_id)
-    conn.execute("DELETE FROM facturi WHERE id = ?", (factura_id,))
-    logger.info("Invoice deleted by hand: %s", invoice)
-    return invoice

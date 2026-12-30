@@ -1,4 +1,4 @@
-"""End to end in a real browser (Playwright): add, edit, archive, restore, delete invoice."""
+"""End to end in a real browser (Playwright): add, edit, archive, restore, invoice list."""
 
 from db_helpers import open_db
 from playwright.sync_api import expect
@@ -120,7 +120,7 @@ def test_archive_then_restore_in_setari(page, live_url, server_app):
     expect(page.get_by_text("Nicio firmă arhivată.")).to_be_visible()
 
     page.get_by_role("link", name="← Înapoi la tabel").click()
-    expect(row(page, "ALFA SRL")).to_contain_text("5.000,00 lei")  # old max kept
+    expect(row(page, "ALFA SRL")).to_contain_text("Max nesetat")  # M10: a fresh start
 
 
 def test_cancel_on_archive_keeps_the_company(page, live_url, server_app):
@@ -159,26 +159,20 @@ def test_adding_an_archived_cui_offers_restore(page, live_url, server_app):
     expect(page.locator("#rezultat")).to_contain_text("Max-ul nou: 5.000,00 lei")
 
 
-def test_delete_an_invoice_after_confirming(page, live_url, server_app, data_dir):
+def test_invoice_list_has_no_delete_button(page, live_url, server_app):
     add_company(
         server_app, "46133455", "ALFA SRL", max_bani=1000_00,
         invoices=[("FP1", 600_00), ("FP2", 100_00)],
     )  # fmt: skip
     page.goto(live_url)
-    expect(row(page, "ALFA SRL")).to_contain_text("700,00 lei")
 
     page.get_by_role("button", name="Editează ALFA SRL").click()
     dialog = page.get_by_role("dialog", name="Editează firma")
-    expect(dialog.locator("#facturi-lista li")).to_have_count(2)
-    dialog.get_by_role("button", name="Șterge factura FP1").click()
-    confirm = page.get_by_role("dialog", name="Ștergi factura?")
-    expect(confirm).to_contain_text("FP1 (600,00 lei)")
-    confirm.get_by_role("button", name="Da, șterge").click()
 
-    expect(dialog.locator("#facturi-stare")).to_have_text("Factura FP1 a fost ștearsă.")
-    expect(dialog.locator("#facturi-lista li")).to_have_count(1)
-    expect(row(page, "ALFA SRL").locator("td").nth(2)).to_have_text("100,00 lei")
-    assert len(list((data_dir / "backups").glob("petrom-*.db"))) == 1
+    expect(dialog.locator("#facturi-lista li")).to_have_count(2)
+    expect(dialog.locator("#facturi-lista")).to_contain_text("FP1 · 600,00 lei")
+    expect(dialog.locator("#facturi-lista button")).to_have_count(0)
+    expect(dialog.get_by_text("Șterge")).to_have_count(0)
 
 
 def test_phone_width_shows_only_the_pencil(page, live_url, server_app):
@@ -199,75 +193,17 @@ def focused_label(page):
     )
 
 
-def test_keyboard_focus_comes_back_after_save_and_delete(page, live_url, server_app):
+def test_keyboard_focus_comes_back_after_save(page, live_url, server_app):
     add_company(server_app, "46133455", "ALFA SRL", max_bani=1000_00, invoices=[("FP1", 100_00)])
     page.goto(live_url)
 
     page.get_by_role("button", name="Editează ALFA SRL").click()
-    page.get_by_role("button", name="Șterge factura FP1").click()
-    page.get_by_role("dialog", name="Ștergi factura?").get_by_role(
-        "button", name="Da, șterge"
-    ).click()
-    expect(page.locator("#facturi-stare")).to_have_text("Factura FP1 a fost ștearsă.")
-    assert focused_label(page) == "facturi-titlu"
-
     dialog = page.get_by_role("dialog", name="Editează firma")
     dialog.get_by_role("button", name="Salvează").click()
     expect(dialog).to_be_hidden()
     expect(page.locator("#rezultat")).to_contain_text("au fost salvate")
     page.wait_for_timeout(800)  # the result box resizes the table, which redraws it
     assert focused_label(page) == "Editează ALFA SRL"
-
-
-def test_closing_the_window_during_a_delete_still_updates_the_table(page, live_url, server_app):
-    add_company(server_app, "46133455", "ALFA SRL", max_bani=1000_00, invoices=[("FP1", 600_00)])
-    page.goto(live_url)
-    expect(row(page, "ALFA SRL")).to_contain_text("600,00 lei")
-    held = []
-    page.route("**/facturi/*/sterge", lambda route: held.append(route))  # slow disk
-
-    page.get_by_role("button", name="Editează ALFA SRL").click()
-    page.get_by_role("button", name="Șterge factura FP1").click()
-    page.get_by_role("dialog", name="Ștergi factura?").get_by_role(
-        "button", name="Da, șterge"
-    ).click()
-    for _ in range(50):  # wait until the delete request is being held
-        if held:
-            break
-        page.wait_for_timeout(100)
-    assert held, "the delete request never started"
-    page.keyboard.press("Escape")  # she closes the window while the delete is running
-    expect(page.get_by_role("dialog", name="Editează firma")).to_be_hidden()
-    held[0].continue_()
-
-    expect(row(page, "ALFA SRL").locator("td").nth(2)).to_have_text("0,00 lei")  # Suma lunii
-
-
-def test_a_slow_delete_does_not_write_into_another_companys_window(page, live_url, server_app):
-    add_company(server_app, "46133455", "ALFA SRL", invoices=[("FP1", 600_00)])
-    add_company(server_app, "1590082", "BETA SRL", invoices=[("FP9", 50_00)])
-    page.goto(live_url)
-    held = []
-    page.route("**/facturi/*/sterge", lambda route: held.append(route))
-
-    page.get_by_role("button", name="Editează ALFA SRL").click()
-    page.get_by_role("button", name="Șterge factura FP1").click()
-    page.get_by_role("dialog", name="Ștergi factura?").get_by_role(
-        "button", name="Da, șterge"
-    ).click()
-    for _ in range(50):
-        if held:
-            break
-        page.wait_for_timeout(100)
-    assert held, "the delete request never started"
-    page.keyboard.press("Escape")
-    page.get_by_role("button", name="Editează BETA SRL").click()
-    expect(page.get_by_role("button", name="Șterge factura FP9")).to_be_visible()
-    held[0].continue_()
-
-    expect(row(page, "ALFA SRL").locator("td").nth(2)).to_have_text("0,00 lei")
-    expect(page.locator("#facturi-stare")).to_have_text("")  # nothing about FP1 here
-    expect(page.get_by_role("button", name="Șterge factura FP9")).to_be_visible()
 
 
 def test_a_page_load_asks_the_server_once(page, live_url, server_app):

@@ -3,13 +3,14 @@
 import codecs
 import sqlite3
 import sys
+from datetime import date
 from pathlib import Path
 
 import pytest
 from db_helpers import open_db
 from fake_invoice import FAKE_BUYER_CUI, make_invoice_pdf
 
-from petrom_dashboard import automation
+from petrom_dashboard import automation, dashboard
 from petrom_dashboard.automation import (
     ALREADY_PROCESSED,
     AlreadyRunning,
@@ -273,6 +274,32 @@ def test_run_restores_an_archived_company(setup):
 
     assert rows(db_file, "SELECT arhivat FROM firme") == [{"arhivat": 0}]
     assert any("ARHIVATA SRL" in note and "restaurat" in note for note in result.note)
+
+
+def test_run_restore_clears_max(setup, monkeypatch):
+    db_file, folders, run = setup
+    monkeypatch.setattr(dashboard, "today", lambda: date(2026, 12, 30))
+    with open_db(db_file) as conn:
+        conn.execute(
+            "INSERT INTO firme (id, cui, nume, arhivat) VALUES (7, ?, 'ARHIVATA SRL', 1)",
+            (FAKE_BUYER_CUI,),
+        )
+        conn.execute("INSERT INTO limite VALUES (7, '2026-05', 500000)")
+    make_invoice_pdf(folders.noi / "f.pdf", data="05.06.2026")  # an earlier month
+
+    run()
+
+    with open_db(db_file) as conn:
+        shown = {
+            luna: dashboard.month_rows(conn, luna)[0]["max_text"]
+            for luna in ("2026-06", "2026-11", "2026-12", "2027-01")
+        }
+    assert shown == {
+        "2026-06": "5.000,00 lei",
+        "2026-11": "5.000,00 lei",
+        "2026-12": "Max nesetat",
+        "2027-01": "Max nesetat",
+    }
 
 
 def test_run_sends_a_damaged_pdf_to_errors_with_its_reason(setup):

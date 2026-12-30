@@ -6,12 +6,11 @@ The "other websites" guard in create_app() runs before every route here too.
 
 import logging
 from contextlib import closing
-from pathlib import Path
 
 from flask import Blueprint, current_app, jsonify, request
 
-from petrom_dashboard import automation, firme
 from petrom_dashboard import dashboard as table
+from petrom_dashboard import firme
 from petrom_dashboard.db import connect
 from petrom_dashboard.money import format_lei
 
@@ -21,8 +20,6 @@ bp = Blueprint("firme", __name__)
 
 BAD_REQUEST = "Cerere greșită: datele nu au venit din formular."
 SAVE_FAILED = "Nu am putut salva (detalii în jurnal)."
-DELETE_BACKUP_PREFIX = "petrom-stergere"  # own group of 30: never pushes out run backups
-BACKUP_FAILED = "Nu am putut face copia de siguranță, așa că nu am șters factura."
 
 
 def _fields(*names, body_optional=False):
@@ -41,7 +38,7 @@ def _fields(*names, body_optional=False):
 
 
 def _refused(err):
-    status = 404 if isinstance(err, (firme.CompanyNotFound, firme.InvoiceNotFound)) else 400
+    status = 404 if isinstance(err, firme.CompanyNotFound) else 400
     return jsonify(ok=False, mesaj=err.mesaj), status
 
 
@@ -121,24 +118,3 @@ def invoices(firma_id):
         luna,
         ok=lambda rows: {"facturi": rows, "luna_text": table.month_label(luna)},
     )
-
-
-@bp.post("/facturi/<int:factura_id>/sterge")
-def delete_invoice(factura_id):
-    """Delete a wrong invoice. A backup of the database is made first; no backup, no delete."""
-    db_file = current_app.config["DATABASE"]
-    try:
-        _change(firme.get_invoice, factura_id)  # unknown id: refuse before making a backup
-    except firme.FirmaError as err:
-        return _refused(err)
-    except Exception:
-        logger.exception("Could not read invoice id %s before deleting it", factura_id)
-        return jsonify(ok=False, mesaj=SAVE_FAILED), 500
-    try:
-        automation.backup_database(
-            db_file, Path(current_app.config["DATA_DIR"]) / "backups", prefix=DELETE_BACKUP_PREFIX
-        )
-    except Exception:
-        logger.exception("Backup before deleting invoice id %s failed; nothing deleted", factura_id)
-        return jsonify(ok=False, mesaj=BACKUP_FAILED), 500
-    return _answer(firme.delete_invoice, factura_id)

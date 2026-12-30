@@ -1,4 +1,4 @@
-// Changes by hand (M5): add a company, edit its name and max, list and delete this month's
+// Changes by hand (M5): add a company, edit its name and max, list this month's
 // invoices, archive (restore lives in Setări since M7). Loaded after common.js (getJson,
 // postJson, showResult) and before dashboard.js, which calls wireFirme() and whose loadRows()
 // this file uses.
@@ -170,36 +170,8 @@ function makeInvoiceItem(factura) {
   file.textContent = factura.fisier;
   file.title = factura.fisier;
   text.append(main, file);
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "btn btn-mic";
-  button.textContent = "Șterge";
-  button.setAttribute("aria-label", `Șterge factura ${factura.numar}`);
-  button.addEventListener("click", () => deleteInvoice(factura));
-  li.append(text, button);
+  li.append(text);
   return li;
-}
-
-async function deleteInvoice(factura) {
-  const firma = editing;
-  const yes = await confirmBox(
-    "Ștergi factura?",
-    `Ștergi factura ${factura.numar} (${factura.total_text})? Suma lunii scade. ` +
-      "PDF-ul rămâne în Facturi-procesate. Înainte se face o copie de siguranță a datelor.",
-    "Da, șterge",
-  );
-  if (!yes) return;
-  const body = await postJson(`/facturi/${factura.id}/sterge`);
-  const message = body.ok ? `Factura ${factura.numar} a fost ștearsă.` : body.mesaj;
-  await loadRows(); // first: the table must update even if the window was closed meanwhile
-  if (editing !== firma) {
-    // Closed, or another company opened meanwhile: say it on the page, not in that window.
-    showResult(message, body.ok ? "ok" : "eroare");
-    return;
-  }
-  document.getElementById("facturi-stare").textContent = message;
-  await loadInvoices();
-  document.getElementById("facturi-titlu").focus(); // the clicked button is gone
 }
 
 async function archiveCompany() {

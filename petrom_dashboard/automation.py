@@ -27,6 +27,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
+from petrom_dashboard import dashboard, firme
 from petrom_dashboard.db import connect
 from petrom_dashboard.pdf_reader import InvoiceError, read_invoice
 
@@ -193,8 +194,9 @@ def backup_database(db_file, backup_dir, keep=BACKUPS_KEPT, prefix="petrom"):
     """Copy the database to backup_dir/<prefix>-YYYYMMDD-HHMMSS-micro.db; keep the newest
     `keep` with that prefix.
 
-    Each prefix is its own group: run backups ("petrom-2026...") and invoice-delete backups
-    ("petrom-stergere-2026...") never push each other out.
+    Each prefix is its own group: run backups ("petrom-2026...") and manual backups
+    ("petrom-manual-2026...") never push each other out. Old "petrom-stergere-..." files, from when
+    invoices could be deleted, stay on disk.
     Uses SQLite's own backup, which is safe even while the database is open.
     """
     backup_dir = Path(backup_dir)
@@ -204,7 +206,7 @@ def backup_database(db_file, backup_dir, keep=BACKUPS_KEPT, prefix="petrom"):
         src.backup(dst)
     logger.info("Database backed up to %s", target)
 
-    # "[0-9]" right after the prefix: "petrom-[0-9]*" does not match "petrom-stergere-...".
+    # "[0-9]" right after the prefix: "petrom-[0-9]*" does not match "petrom-manual-...".
     backups = sorted(backup_dir.glob(f"{prefix}-[0-9]*.db"))  # names sort oldest first
     for old in backups[:-keep]:
         try:
@@ -461,7 +463,8 @@ def _save(conn, invoice, file_name, amprenta, summary):
     else:
         firma_id = firma["id"]
         if firma["arhivat"]:
-            conn.execute("UPDATE firme SET arhivat = 0 WHERE id = ?", (firma_id,))
+            # From this month, not the invoice's: earlier months keep the max they had.
+            firme.unarchive(conn, firma_id, dashboard.current_month())
             restored = firma["nume"]
             logger.info("Archived company CUI %s restored by a new invoice", invoice.cui)
 

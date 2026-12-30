@@ -1,4 +1,4 @@
-"""The M5 routes: add, edit, archive, restore, invoice list and invoice delete, as JSON."""
+"""The M5 routes: add, edit, archive, restore and the invoice list, as JSON."""
 
 import pytest
 from db_helpers import open_db
@@ -169,41 +169,15 @@ def test_invoice_list_of_unknown_company_is_404(client):
     assert client.get("/firme/999/facturi").status_code == 404
 
 
-def test_delete_invoice_makes_a_backup_first_and_lowers_the_total(app, client, data_dir):
-    firma_id = add_via_api(client, max_text="5000").get_json()["id"]
+def test_no_delete_invoice_route(app, client):
+    # An issued invoice can't be undone, so nothing in the app may remove one (M10).
+    firma_id = add_via_api(client).get_json()["id"]
     factura_id = add_invoice(app, firma_id, total_bani=100_00)
 
     response = client.post(f"/facturi/{factura_id}/sterge")
 
-    assert response.get_json() == {"ok": True}
-    assert len(list((data_dir / "backups").glob("petrom-*.db"))) == 1
-    assert client.get("/date").get_json()["firme"][0]["total_bani"] == 0
-
-
-def test_delete_invoice_is_refused_when_the_backup_fails(app, client, monkeypatch):
-    from petrom_dashboard import automation
-
-    firma_id = add_via_api(client).get_json()["id"]
-    factura_id = add_invoice(app, firma_id)
-
-    def broken_backup(*args, **kwargs):
-        raise OSError("disk full")
-
-    monkeypatch.setattr(automation, "backup_database", broken_backup)
-
-    response = client.post(f"/facturi/{factura_id}/sterge")
-
-    assert response.status_code == 500
-    assert "copia de siguranță" in response.get_json()["mesaj"]
-    with db(app) as conn:
-        assert conn.execute("SELECT COUNT(*) FROM facturi").fetchone()[0] == 1
-
-
-def test_delete_unknown_invoice_is_404_and_makes_no_backup(client, data_dir):
-    response = client.post("/facturi/999/sterge")
-
     assert response.status_code == 404
-    assert not list((data_dir / "backups").glob("petrom-*.db"))
+    assert client.get("/date").get_json()["firme"][0]["total_bani"] == 100_00
 
 
 def test_unexpected_error_is_500_with_a_romanian_message(client, monkeypatch):
@@ -218,35 +192,6 @@ def test_unexpected_error_is_500_with_a_romanian_message(client, monkeypatch):
 
     assert response.status_code == 500
     assert response.get_json()["mesaj"] == "Nu am putut salva (detalii în jurnal)."
-
-
-def test_failure_reading_the_invoice_before_delete_is_500_and_makes_no_backup(
-    app, client, data_dir, monkeypatch
-):
-    from petrom_dashboard import firme
-
-    firma_id = add_via_api(client).get_json()["id"]
-    factura_id = add_invoice(app, firma_id)
-
-    def crash(*args, **kwargs):
-        raise RuntimeError("database locked")
-
-    monkeypatch.setattr(firme, "get_invoice", crash)
-
-    response = client.post(f"/facturi/{factura_id}/sterge")
-
-    assert response.status_code == 500
-    assert response.get_json()["mesaj"] == "Nu am putut salva (detalii în jurnal)."
-    assert not list((data_dir / "backups").glob("petrom-*.db"))
-
-
-def test_delete_backup_goes_in_its_own_group(app, client, data_dir):
-    firma_id = add_via_api(client).get_json()["id"]
-    factura_id = add_invoice(app, firma_id)
-
-    client.post(f"/facturi/{factura_id}/sterge")
-
-    assert len(list((data_dir / "backups").glob("petrom-stergere-*.db"))) == 1
 
 
 def test_restore_with_a_typed_max_answers_the_new_max(client):
