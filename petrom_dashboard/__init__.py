@@ -14,7 +14,7 @@ from petrom_dashboard.setup_logging import setup_logging
 
 # The app's version, shown in Setări → Despre; make_release.py (M9) reads it from here.
 # pyproject.toml repeats it, and a test fails if the two ever differ.
-__version__ = "0.7.0"
+__version__ = "1.0.0"
 
 logger = logging.getLogger(__name__)
 

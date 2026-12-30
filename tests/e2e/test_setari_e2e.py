@@ -39,7 +39,7 @@ def test_setari_opens_from_the_dashboard_and_goes_back(page, live_url, desktop):
     expect(page).to_have_url(f"{live_url}/setari")
     expect(page.get_by_role("heading", name="Setări", exact=True)).to_be_visible()
     expect(page.get_by_label("Facturi-noi", exact=True)).to_have_value(str(desktop / "Facturi-noi"))
-    expect(page.get_by_text("Versiunea 0.7.0")).to_be_visible()
+    expect(page.get_by_text("Versiunea 1.0.0")).to_be_visible()
     page.get_by_role("link", name="← Înapoi la tabel").click()
     expect(page).to_have_url(f"{live_url}/")
 

@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <title>Petrom Dashboard: cum să pornești</title>
+  <!-- make_release.py prints this page to CUM-SA-PORNESTI.pdf. Light only: it is made for paper. -->
+  <style>
+    :root {
+      --bg: #FFFFFF;
+      --text: #1A1A1A;
+      --text-muted: #595959;
+      --border: #C9C9C9;
+      --surface: #F3F3F3;
+      --accent: #1A1A1A;
+      --on-accent: #FFFFFF;
+      --font: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      --size-body: 11.5pt;
+      --size-small: 10pt;
+      --size-title: 16pt;
+      --size-page-title: 26pt;
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-6: 24px;
+      --radius: 6px;
+      --step-size: 24px;
+    }
+    @page { size: A4; margin: 18mm 18mm 16mm; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: var(--size-body)/1.5 var(--font); }
+    h1 { margin: 0; font-size: var(--size-page-title); line-height: 1.2; }
+    h2 { margin: 0; font-size: var(--size-title); line-height: 1.3; break-after: avoid; }
+    h3 { margin: 0; font-size: var(--size-body); break-after: avoid; }
+    p { margin: 0; }
+    main, section { display: flow-root; }
+    section { padding-top: var(--space-6); }
+    .new-page { break-before: page; padding-top: 0; }
+    .muted { color: var(--text-muted); }
+    ol { margin: 0; padding: 0; list-style: none; counter-reset: step; }
+    ol > li { position: relative; padding: 0 0 var(--space-3) calc(var(--step-size) + var(--space-3)); counter-increment: step; break-inside: avoid; }
+    ol > li::before {
+      content: counter(step); position: absolute; left: 0; top: 0;
+      width: var(--step-size); height: var(--step-size); border-radius: 50%;
+      background: var(--accent); color: var(--on-accent);
+      font-size: var(--size-small); font-weight: 700; line-height: var(--step-size); text-align: center;
+    }
+    code { padding: 1px var(--space-1); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); font: var(--size-small) Consolas, Menlo, monospace; white-space: nowrap; }
+    .note { padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: var(--radius); background: var(--surface); break-inside: avoid; }
+    figure { margin: 0; break-inside: avoid; }
+    figure img { display: block; max-width: 100%; border-radius: var(--radius); }
+    figure.small img { width: 52%; }
+    figcaption { padding-top: var(--space-1); color: var(--text-muted); font-size: var(--size-small); }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    tr { break-inside: avoid; }
+    section > * + * { margin-top: var(--space-3); }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Petrom Dashboard</h1>
+  <p class="muted">Cum îl instalezi, cum îl folosești zilnic și ce faci dacă ceva nu merge.</p>
+
+  <section>
+    <h2>Înainte să începi</h2>
+    <p>Instalarea se face o singură dată. Ai nevoie de internet.</p>
+    <ol>
+      <li>Deschide <b>Settings</b> (Setări) din Windows, apoi <b>System</b> (Sistem), apoi <b>Activation</b> (Activare).</li>
+      <li>Dacă scrie undeva <b>S mode</b> (modul S), oprește-te și sună-mă. În modul S programul nu poate porni.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>1. Instalează Python</h2>
+    <p>Python este programul gratuit de care are nevoie dashboard-ul.</p>
+    <ol>
+      <li>Deschide în browser <code>https://www.python.org/downloads/</code></li>
+      <li>La Windows, alege <b>standalone installer</b>. Nu alege „Python install manager”.</li>
+      <li>Deschide fișierul descărcat.</li>
+      <li>Pe primul ecran, jos, bifează <b>Add python.exe to PATH</b>. Fă asta înainte de orice altceva.</li>
+      <li>Apasă <b>Install Now</b>. Dacă Windows cere permisiunea, apasă <b>Yes</b> (Da).</li>
+      <li>La sfârșit apasă <b>Close</b>.</li>
+    </ol>
+    <p class="note"><b>Ai uitat bifa?</b> Deschide din nou fișierul descărcat, apasă <b>Uninstall</b>, apoi instalează încă o dată, cu bifa pusă.</p>
+  </section>
+
+  <section class="new-page">
+    <h2>2. Pune aplicația pe laptop</h2>
+    <ol>
+      <li>Descarcă <code>PetromDashboard-1.0.0.zip</code> din linkul primit de la mine.</li>
+      <li>Deschide folderul <b>Downloads</b> (Descărcări). Clic dreapta pe fișierul zip, apoi <b>Properties</b> (Proprietăți).</li>
+      <li>Dacă jos vezi <b>Unblock</b> (Deblocare), bifează și apasă <b>OK</b>. Dacă nu vezi, închide fereastra și mergi mai departe.</li>
+      <li>Clic dreapta pe fișierul zip, apoi <b>Extract All</b> (Extrage tot).</li>
+      <li>Șterge ce scrie în căsuță, scrie <code>C:\</code> și apasă <b>Extract</b> (Extrage). Dacă Windows cere permisiunea, acceptă.</li>
+      <li>Acum ai folderul <code>C:\PetromDashboard</code>. Nu pune facturi în el.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>3. Prima pornire</h2>
+    <ol>
+      <li>Deschide <code>C:\PetromDashboard</code> și dă dublu clic pe <code>start.bat</code>. Poate apărea doar ca <b>start</b>.</li>
+      <li>Dacă Windows arată un avertisment, nu apăsa nimic și sună-mă.</li>
+      <li>Se deschide o fereastră neagră. Prima dată descarcă ce îi trebuie, câteva minute. Așteaptă.</li>
+      <li>Dashboard-ul se deschide singur în browser.</li>
+      <li>Apasă o dată <b>Rulează automatizarea</b>. Pe Desktop apar trei foldere: <b>Facturi-noi</b>, <b>Facturi-procesate</b> și <b>Facturi-erori</b>.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>4. Pune o iconiță pe Desktop</h2>
+    <ol>
+      <li>În <code>C:\PetromDashboard</code>, clic dreapta pe <code>start.bat</code>.</li>
+      <li>Alege <b>Show more options</b> (Mai multe opțiuni), apoi <b>Send to</b> (Trimite la), apoi <b>Desktop (create shortcut)</b>.</li>
+    </ol>
+    <p>De acum pornești aplicația doar din iconiță.</p>
+  </section>
+
+  <section class="new-page">
+    <h2>În fiecare zi</h2>
+    <h3>Deschizi aplicația</h3>
+    <ol>
+      <li>Dublu clic pe iconița de pe Desktop. Se deschid fereastra neagră și dashboard-ul.</li>
+      <li>Poți micșora fereastra neagră, dar nu o închide: ea este aplicația.</li>
+    </ol>
+    <h3>Adaugi facturi</h3>
+    <ol>
+      <li>Pune PDF-urile în folderul <b>Facturi-noi</b> de pe Desktop.</li>
+      <li>Apasă <b>Rulează automatizarea</b>.</li>
+      <li>Facturile citite se mută în <b>Facturi-procesate</b>, câte un folder pe lună. Firmele noi apar singure în tabel.</li>
+      <li>Dacă un fișier ajunge în <b>Facturi-erori</b>, motivul este scris acolo, în <code>motive.txt</code>.</li>
+    </ol>
+    <figure>
+      <img src="img/dashboard.png" alt="Tabelul cu patru firme de exemplu, suma lunii, max și starea fiecăreia">
+      <figcaption>Tabelul, cu firme inventate. Starea este scrisă și în ultima coloană, nu doar arătată prin culoare.</figcaption>
+    </figure>
+    <h3>Închizi aplicația</h3>
+    <ol>
+      <li>Așteaptă să se termine rularea, dacă ai pornit una.</li>
+      <li>Închide pagina din browser, apoi fereastra neagră, din <b>X</b>. Totul este deja salvat.</li>
+    </ol>
+  </section>
+
+  <section class="new-page">
+    <h2>Setezi limita unei firme</h2>
+    <ol>
+      <li>În tabel, apasă <b>Editează</b> lângă numele firmei.</li>
+      <li>Scrie suma la <b>Max lunar (lei)</b> și apasă <b>Salvează</b>.</li>
+    </ol>
+    <figure class="small">
+      <img src="img/editeaza.png" alt="Fereastra Editează firma, cu numele, limita lunară și facturile lunii">
+    </figure>
+  </section>
+
+  <section>
+    <h2>Când primești o versiune nouă</h2>
+    <ol>
+      <li>Închide aplicația.</li>
+      <li>Șterge folderul <code>C:\PetromDashboard</code>. Firmele și facturile tale sunt în altă parte și rămân.</li>
+      <li>Repetă pasul 2 din acest ghid, cu fișierul zip nou, tot în <code>C:\</code>.</li>
+      <li>Pornește din iconiță. Prima pornire durează iar câteva minute și are nevoie de internet.</li>
+    </ol>
+  </section>
+
+  <section class="new-page">
+    <h2>Dacă ceva nu merge</h2>
+    <table>
+      <thead><tr><th>Ce vezi</th><th>Ce faci</th></tr></thead>
+      <tbody>
+        <tr><td>Ai închis pagina, dar fereastra neagră e deschisă</td><td>Scrie în browser <code>127.0.0.1:8765</code></td></tr>
+        <tr><td>Butoanele din pagină nu mai răspund</td><td>Fereastra neagră a fost închisă. Pornește din nou din iconiță.</td></tr>
+        <tr><td>„Probabil rulează deja”</td><td>Aplicația e deja pornită. Închide fereastra cu mesajul și folosește-o pe cealaltă.</td></tr>
+        <tr><td>„Nu gasesc Python”</td><td>Repetă pasul 1, cu bifa <b>Add python.exe to PATH</b>.</td></tr>
+        <tr><td>„Instalarea nu s-a terminat”</td><td>Verifică internetul și pornește din nou.</td></tr>
+        <tr><td>Altceva</td><td>Trimite-mi jurnalul, ca mai jos.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>Îmi trimiți jurnalul</h2>
+    <p>Jurnalul este un fișier în care aplicația scrie ce a făcut. Conține și nume de firme, așa că trimite-l doar mie.</p>
+    <ol>
+      <li>În dashboard apasă <b>Setări</b>, apoi, jos, <b>Deschide folderul de date</b>.</li>
+      <li>Deschide folderul <b>logs</b>.</li>
+      <li>Trimite-mi fișierul <b>petrom.log</b>. Poate apărea doar ca <b>petrom</b>.</li>
+    </ol>
+    <p class="note"><b>Dashboard-ul nu pornește deloc?</b> Apasă tastele <b>Windows + R</b>, scrie <code>%LOCALAPPDATA%\PetromDashboard\logs</code> și apasă <b>OK</b>. Dacă folderul nu există, trimite-mi o poză cu fereastra neagră.</p>
+  </section>
+</main>
+</body>
+</html>

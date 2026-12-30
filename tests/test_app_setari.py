@@ -39,7 +39,7 @@ def saved_rows(app):
 
 
 def test_version_is_one_constant():
-    assert petrom_dashboard.__version__ == "0.7.0"
+    assert petrom_dashboard.__version__ == "1.0.0"
 
 
 def test_setari_page_shows_folders_backup_and_about(client, app, data_dir, desktop):
@@ -50,7 +50,7 @@ def test_setari_page_shows_folders_backup_and_about(client, app, data_dir, deskt
     assert str(desktop / "Facturi-noi") in html
     assert str(desktop / "Facturi-erori") in html
     assert "Încă nu există niciun backup." in html
-    assert "Versiunea 0.7.0" in html
+    assert "Versiunea 1.0.0" in html
     assert str(data_dir) in html
 
 
