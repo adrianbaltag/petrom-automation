@@ -18,6 +18,9 @@ config.ini
 # Personal Claude Code tooling (project checks settings and logs)
 .claude/
 
+# Left by start.bat in the app folder
+instalare.lock
+
 # Release zips
 dist/
 

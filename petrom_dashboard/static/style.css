@@ -494,12 +494,22 @@ a.btn {
   border-top: 1px solid var(--border);
 }
 
+.sectiune[hidden] {
+  display: none;
+}
+
 .sectiune p:empty {
   display: none;
 }
 
 .sectiune p {
   margin: 0;
+}
+
+.sectiune .rulare-lista {
+  margin: 0;
+  padding-left: var(--space-6);
+  overflow-wrap: anywhere; /* long file names wrap instead of being cut off */
 }
 
 .sectiune > .btn {

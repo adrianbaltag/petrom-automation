@@ -22,6 +22,7 @@ import os
 import shutil
 import sqlite3
 import sys
+import time
 from contextlib import closing
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -223,28 +224,43 @@ class RunLock:
     crashes, the operating system frees it, so a crash can never block runs forever.
     """
 
-    def __init__(self, lock_file):
+    def __init__(self, lock_file, wait_seconds=0):
         self.lock_file = Path(lock_file)
+        self.wait_seconds = wait_seconds  # how long to wait for the holder before refusing
         self._fh = None
 
-    def __enter__(self):
+    def acquire(self):
+        """Take the lock, or raise AlreadyRunning. `with RunLock(...)` does this too."""
         self.lock_file.parent.mkdir(parents=True, exist_ok=True)
         fh = open(self.lock_file, "a+b")
-        try:
-            _lock(fh)
-        except OSError as exc:
-            fh.close()
-            logger.warning("Run refused: another run holds %s", self.lock_file)
-            raise AlreadyRunning() from exc
+        deadline = time.monotonic() + self.wait_seconds
+        while True:
+            try:
+                _lock(fh)
+                break
+            except OSError as exc:
+                if time.monotonic() < deadline:
+                    time.sleep(0.2)
+                    continue
+                fh.close()
+                # The error is logged too: the lock can also fail for another reason.
+                logger.warning("Refused: %s is already held (%r)", self.lock_file, exc)
+                raise AlreadyRunning() from exc
         self._fh = fh
         return self
 
-    def __exit__(self, *exc_info):
+    def release(self):
         try:
             _unlock(self._fh)
         finally:
             self._fh.close()
             self._fh = None
+
+    def __enter__(self):
+        return self.acquire()
+
+    def __exit__(self, *exc_info):
+        self.release()
 
 
 if sys.platform == "win32":
@@ -327,6 +343,14 @@ def get_folders(conn):
                 desktop = desktop_dir()
             paths[key] = desktop / default_name
     return Folders(**paths)
+
+
+def hold_off_runs(data_dir, wait_seconds):
+    """Wait for a run in progress to end, then keep new ones out. Returns the held lock.
+
+    Raises AlreadyRunning if the run has not ended after wait_seconds.
+    """
+    return RunLock(Path(data_dir) / LOCK_FILE_NAME, wait_seconds).acquire()
 
 
 # ---------- the run ----------

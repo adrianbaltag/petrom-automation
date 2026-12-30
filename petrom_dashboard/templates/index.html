@@ -18,6 +18,7 @@
     <button id="ruleaza" class="btn btn-principal" type="button">Rulează automatizarea</button>
     <button id="ecran" class="btn" type="button">Ecran complet</button>
     <a id="setari" class="btn" href="/setari">Setări</a>
+    <button id="inchide-aplicatia" class="btn" type="button">Închide aplicația</button>
   </header>
 
   <!-- Filters: what period the table shows. The page always opens on Luna curentă. -->
@@ -140,6 +141,21 @@
         <button value="da" id="confirma-da" class="btn btn-principal"></button>
       </div>
     </form>
+  </dialog>
+
+  <!-- Shown after Închide aplicația: the page behind it no longer works -->
+  <dialog id="dialog-inchis" class="fereastra fereastra-mica" aria-labelledby="inchis-titlu">
+    <div class="formular">
+      <h2 id="inchis-titlu">Aplicația este închisă</h2>
+      <p>Totul este salvat. Poți închide această pagină.</p>
+      <p>Ca să o pornești din nou, dă dublu clic pe iconița de pe Desktop.</p>
+      <!-- Only when it was closed during a run: what that run said -->
+      <section id="inchis-rulare" class="sectiune" aria-live="polite" hidden>
+        <h3>Ultima rulare</h3>
+        <p id="inchis-rulare-titlu"></p>
+        <ul id="inchis-rulare-lista" class="rulare-lista"></ul>
+      </section>
+    </div>
   </dialog>
 
   <script src="{{ url_for('static', filename='common.js') }}" defer></script>

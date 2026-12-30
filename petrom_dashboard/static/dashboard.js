@@ -292,34 +292,76 @@ function drawSortArrows() {
 
 // ---------- the run button ----------
 
+let currentRun = null; // the run in progress: a promise of its report, else null
+
+async function askForRun() {
+  // One run, as a report to show: { headline, kind, details }.
+  let response;
+  try {
+    response = await fetch("/ruleaza", { method: "POST" });
+  } catch (err) {
+    return {
+      headline: "Nu am putut porni automatizarea: serverul nu răspunde.",
+      kind: "eroare",
+      details: [],
+    };
+  }
+  let body;
+  try {
+    body = await response.json();
+  } catch (err) {
+    body = { ok: false, mesaj: "Automatizarea s-a oprit din cauza unei erori neașteptate." };
+  }
+  if (!body.ok) return { headline: body.mesaj, kind: "eroare", details: [] };
+  return {
+    headline: body.mesaj,
+    kind: body.erori.length ? "atentie" : "ok",
+    details: [...body.erori.map((e) => `${e.fisier}: ${e.motiv}`), ...body.note],
+  };
+}
+
 async function runAutomation() {
   const button = $("ruleaza");
   button.disabled = true;
   button.textContent = "Rulează automatizarea…";
-  try {
-    const response = await fetch("/ruleaza", { method: "POST" });
-    let body;
-    try {
-      body = await response.json();
-    } catch (err) {
-      body = { ok: false, mesaj: "Automatizarea s-a oprit din cauza unei erori neașteptate." };
-    }
-    if (body.ok) {
-      const details = [
-        ...body.erori.map((e) => `${e.fisier}: ${e.motiv}`),
-        ...body.note,
-      ];
-      showResult(body.mesaj, body.erori.length ? "atentie" : "ok", details);
-    } else {
-      showResult(body.mesaj, "eroare");
-    }
-  } catch (err) {
-    showResult("Nu am putut porni automatizarea: serverul nu răspunde.", "eroare");
-  } finally {
-    button.disabled = false;
-    button.textContent = "Rulează automatizarea";
-  }
+  currentRun = askForRun();
+  const report = await currentRun;
+  currentRun = null;
+  showResult(report.headline, report.kind, report.details);
+  button.disabled = false;
+  button.textContent = "Rulează automatizarea";
   await loadRows();
+}
+
+// ---------- closing the app ----------
+
+async function closeApp() {
+  const button = $("inchide-aplicatia");
+  const run = currentRun; // read now: it may end before the server answers
+  button.disabled = true;
+  button.textContent = "Se închide…"; // the server first waits for a run in progress
+  const body = await postJson("/inchide");
+  if (body.ok) {
+    $("dialog-inchis").showModal();
+    // The window covers the page's own result box, so it repeats what the run said.
+    if (run) showRunInClosedWindow(await run);
+    return;
+  }
+  button.disabled = false;
+  button.textContent = "Închide aplicația";
+  showResult(body.mesaj, "eroare");
+}
+
+function showRunInClosedWindow(report) {
+  $("inchis-rulare-titlu").textContent = report.headline;
+  $("inchis-rulare-lista").replaceChildren(
+    ...report.details.map((line) => {
+      const li = document.createElement("li");
+      li.textContent = line;
+      return li;
+    }),
+  );
+  $("inchis-rulare").hidden = false;
 }
 
 // ---------- clock and full screen ----------
@@ -394,6 +436,10 @@ $("alege-luna").addEventListener("change", pickMonth);
 $("form-calendar").addEventListener("submit", applyCalendar);
 $("ruleaza").addEventListener("click", runAutomation);
 $("ecran").addEventListener("click", toggleFullScreen);
+$("inchide-aplicatia").addEventListener("click", closeApp);
+// Escape must not bring back a page that no longer works.
+$("dialog-inchis").addEventListener("close", () => $("dialog-inchis").showModal());
+$("dialog-inchis").addEventListener("cancel", (event) => event.preventDefault());
 wireFirme(); // firme.js: add, edit, archive and restore windows
 
 // Window resized, or the result box opened or closed: re-fit the rows per page.

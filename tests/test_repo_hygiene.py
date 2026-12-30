@@ -49,3 +49,9 @@ def test_data_files_are_forbidden():
 def test_code_files_are_allowed():
     assert not is_forbidden("petrom_dashboard/db.py")
     assert not is_forbidden(".gitignore")
+
+
+def test_install_lock_is_ignored():
+    """start.bat leaves this file in the app folder."""
+    result = subprocess.run(["git", "check-ignore", "instalare.lock"], cwd=REPO_ROOT)
+    assert result.returncode == 0

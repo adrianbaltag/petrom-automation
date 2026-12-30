@@ -75,7 +75,7 @@
     <p>Python este programul gratuit de care are nevoie dashboard-ul.</p>
     <ol>
       <li>Deschide în browser <code>https://www.python.org/downloads/</code></li>
-      <li>La Windows, alege <b>standalone installer</b>. Nu alege „Python install manager”.</li>
+      <li>Nu apăsa butonul mare, galben: acela este „Python install manager”. Sub el scrie „Or get the standalone installer for”. Apasă linkul mic de acolo, <b>Python 3.15</b> și încă un număr.</li>
       <li>Deschide fișierul descărcat.</li>
       <li>Pe primul ecran, jos, bifează <b>Add python.exe to PATH</b>. Fă asta înainte de orice altceva.</li>
       <li>Apasă <b>Install Now</b>. Dacă Windows cere permisiunea, apasă <b>Yes</b> (Da).</li>
@@ -110,8 +110,8 @@
   <section>
     <h2>4. Pune o iconiță pe Desktop</h2>
     <ol>
-      <li>În <code>C:\PetromDashboard</code>, clic dreapta pe <code>start.bat</code>.</li>
-      <li>Alege <b>Show more options</b> (Mai multe opțiuni), apoi <b>Send to</b> (Trimite la), apoi <b>Desktop (create shortcut)</b>.</li>
+      <li>În <code>C:\PetromDashboard</code>, ține apăsată tasta <b>Shift</b> și dă clic dreapta pe <code>start.bat</code>.</li>
+      <li>Alege <b>Send to</b> (Trimite la), apoi <b>Desktop (create shortcut)</b>.</li>
     </ol>
     <p>De acum pornești aplicația doar din iconiță.</p>
   </section>
@@ -122,6 +122,7 @@
     <ol>
       <li>Dublu clic pe iconița de pe Desktop. Se deschid fereastra neagră și dashboard-ul.</li>
       <li>Poți micșora fereastra neagră, dar nu o închide: ea este aplicația.</li>
+      <li>Ai închis pagina din greșeală? Dublu clic din nou pe iconiță și pagina revine.</li>
     </ol>
     <h3>Adaugi facturi</h3>
     <ol>
@@ -136,8 +137,8 @@
     </figure>
     <h3>Închizi aplicația</h3>
     <ol>
-      <li>Așteaptă să se termine rularea, dacă ai pornit una.</li>
-      <li>Închide pagina din browser, apoi fereastra neagră, din <b>X</b>. Totul este deja salvat.</li>
+      <li>Sus în pagină, apasă <b>Închide aplicația</b>. Dacă rulează automatizarea, așteaptă singură să se termine. Dacă durează peste 2 minute, pagina îți spune să încerci din nou.</li>
+      <li>Fereastra neagră se închide singură. Apoi închide pagina din browser.</li>
     </ol>
   </section>
 
@@ -155,7 +156,7 @@
   <section>
     <h2>Când primești o versiune nouă</h2>
     <ol>
-      <li>Închide aplicația.</li>
+      <li>În pagină, apasă <b>Închide aplicația</b>.</li>
       <li>Șterge folderul <code>C:\PetromDashboard</code>. Firmele și facturile tale sunt în altă parte și rămân.</li>
       <li>Repetă pasul 2 din acest ghid, cu fișierul zip nou, tot în <code>C:\</code>.</li>
       <li>Pornește din iconiță. Prima pornire durează iar câteva minute și are nevoie de internet.</li>
@@ -167,9 +168,10 @@
     <table>
       <thead><tr><th>Ce vezi</th><th>Ce faci</th></tr></thead>
       <tbody>
-        <tr><td>Ai închis pagina, dar fereastra neagră e deschisă</td><td>Scrie în browser <code>127.0.0.1:8765</code></td></tr>
+        <tr><td>Ai închis pagina, dar fereastra neagră e deschisă</td><td>Dublu clic pe iconița de pe Desktop. Pagina se deschide din nou.</td></tr>
         <tr><td>Butoanele din pagină nu mai răspund</td><td>Fereastra neagră a fost închisă. Pornește din nou din iconiță.</td></tr>
-        <tr><td>„Probabil rulează deja”</td><td>Aplicația e deja pornită. Închide fereastra cu mesajul și folosește-o pe cealaltă.</td></tr>
+        <tr><td>„Instalarea ruleaza deja”</td><td>Închide fereastra cu mesajul și așteaptă. Dashboard-ul se deschide singur.</td></tr>
+        <tr><td>„portul 8765 este ocupat”</td><td>Alt program îi ține locul. Repornește laptopul și încearcă din nou.</td></tr>
         <tr><td>„Nu gasesc Python”</td><td>Repetă pasul 1, cu bifa <b>Add python.exe to PATH</b>.</td></tr>
         <tr><td>„Instalarea nu s-a terminat”</td><td>Verifică internetul și pornește din nou.</td></tr>
         <tr><td>Altceva</td><td>Trimite-mi jurnalul, ca mai jos.</td></tr>

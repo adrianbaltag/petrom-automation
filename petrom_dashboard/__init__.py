@@ -1,6 +1,8 @@
 """Petrom Dashboard: a small local web app that tracks company invoice totals per month."""
 
 import logging
+import threading
+import time
 from contextlib import closing
 from pathlib import Path
 
@@ -16,12 +18,23 @@ from petrom_dashboard.setup_logging import setup_logging
 # pyproject.toml repeats it, and a test fails if the two ever differ.
 __version__ = "1.0.0"
 
+# How a second start recognises that the dashboard already runs (run.py asks GET /viu).
+APP_ID = "petrom-dashboard"
+
+# How long closing waits for a run in progress, in seconds.
+CLOSE_WAIT = 120
+
 logger = logging.getLogger(__name__)
 
 UNEXPECTED_RUN_ERROR = (
     "Automatizarea s-a oprit din cauza unei erori neașteptate (detalii în jurnal)."
 )
 REFUSED = "Cerere refuzată: nu vine din dashboard."
+CLOSE_FAILED = "Nu am putut închide aplicația. Închide fereastra neagră, din X."
+CLOSE_WAITED_TOO_LONG = (
+    "Automatizarea încă rulează, așa că aplicația nu s-a închis. Așteaptă să se termine și "
+    "încearcă din nou. Dacă nu se termină, închide fereastra neagră, din X."
+)
 DATA_FAILED = "Nu am putut citi datele (detalii în jurnal)."
 
 # The only names the dashboard is opened with. Another name means a website pointing its
@@ -32,7 +45,7 @@ ALLOWED_HOST_NAMES = {"127.0.0.1", "localhost"}
 def create_app(test_config=None):
     """Build the app. Tests pass test_config to use a temporary data folder."""
     app = Flask(__name__)
-    app.config.from_mapping(DATA_DIR=default_data_dir())
+    app.config.from_mapping(DATA_DIR=default_data_dir(), CLOSE_WAIT=CLOSE_WAIT)
     if test_config:
         app.config.from_mapping(test_config)
 
@@ -138,6 +151,37 @@ def create_app(test_config=None):
             logger.exception("Automation run crashed")
             return jsonify(ok=False, mesaj=UNEXPECTED_RUN_ERROR), 500
         return jsonify(summary.to_dict())
+
+    @app.get("/viu")
+    def viu():
+        return jsonify(app=APP_ID)
+
+    closing_turn = threading.Lock()  # two tabs can ask to close at the same time
+
+    @app.post("/inchide")
+    def inchide():
+        """Close the app. A run in progress ends first, and no new run can start after it."""
+        deadline = time.monotonic() + app.config["CLOSE_WAIT"]
+        with closing_turn:
+            if "closing_lock" in app.extensions:
+                logger.info("Already closing: asked again from the page")
+                return jsonify(ok=True)
+            try:
+                stop_app = app.config["STOP_APP"]  # read first: without it no lock is taken
+                logger.info("Closing waits for a run in progress, if there is one")
+                wait_seconds = max(0, deadline - time.monotonic())
+                lock = automation.hold_off_runs(data_dir, wait_seconds)
+                stop_app()
+            except automation.AlreadyRunning:
+                logger.warning("Not closed: the run did not end in time")
+                return jsonify(ok=False, mesaj=CLOSE_WAITED_TOO_LONG), 409
+            except Exception:
+                logger.exception("Could not close the app")
+                return jsonify(ok=False, mesaj=CLOSE_FAILED), 500
+            # Never released: the lock goes away with the app.
+            app.extensions["closing_lock"] = lock
+        logger.info("Closing: asked from the page")
+        return jsonify(ok=True)
 
     app.register_blueprint(firme_routes.bp)
     app.register_blueprint(setari_routes.bp)
